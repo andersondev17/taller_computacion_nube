@@ -1,0 +1,50 @@
+services:
+  server1:
+    build:
+      context: ./app
+    networks:
+      mynetwork:
+        ipv4_address: 172.20.0.100
+    expose:
+      - "5000"
+
+  server2:
+    build:
+      context: ./app
+    networks:
+      mynetwork:
+        ipv4_address: 172.20.0.101
+    expose:
+      - "5000"
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory
+    volumes:
+      - ./db_data:/var/lib/mysql
+    networks:
+      mynetwork:
+        ipv4_address: 172.20.0.200
+    expose:
+      - "3306"
+
+  lb:
+    build:
+      context: ./lb
+    ports:
+      - "8080:8080"
+    depends_on:
+      - server1
+      - server2
+      - db
+    networks:
+      - mynetwork
+
+networks:
+  mynetwork:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
